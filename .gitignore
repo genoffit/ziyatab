@@ -22,3 +22,26 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android / Capacitor
+android/.gradle
+android/build
+android/app/build
+android/capacitor-cordova-android-plugins/build
+android/local.properties
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/.idea
+android/*.iml
+android/app/*.iml
+.capacitor
+
+# İmzalama açarları — heç vaxt repoya əlavə etmə
+*.keystore
+*.jks
+android/keystore.properties
+
+# Qurulmuş paketlər
+*.apk
+*.aab

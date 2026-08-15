@@ -1,4 +1,31 @@
 import { useState, useEffect } from "react";
+import BookSection from "./BookReader";
+
+/* ─────────────────────────────────────────
+   Ekran ölçüsü — telefon / planşet / masaüstü
+───────────────────────────────────────── */
+const useViewport = () => {
+  const read = () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return {
+      w, h,
+      compact: w < 720,                       // telefon
+      native: !!window.Capacitor?.isNativePlatform?.() || w < 1000 || h < 680,
+    };
+  };
+  const [vp, setVp] = useState(read);
+  useEffect(() => {
+    const onResize = () => setVp(read());
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, []);
+  return vp;
+};
 
 /* ─────────────────────────────────────────
    Ziya Maskot
@@ -83,10 +110,10 @@ const Dots = () => (
 ───────────────────────────────────────── */
 const NAV_ITEMS = [
   { id: "home",     icon: "🏠", label: "Ana Səhifə" },
+  { id: "books",    icon: "📖", label: "Kitablar"   },
   { id: "lessons",  icon: "📋", label: "Dərslər"    },
   { id: "subjects", icon: "📚", label: "Fənlər"     },
   { id: "profile",  icon: "👤", label: "Profil"     },
-  { id: "settings", icon: "⚙️", label: "Tənzim"     },
   { id: "parent",   icon: "🔒", label: "Valideyn"   },
 ];
 
@@ -124,6 +151,7 @@ export default function ZiyaTab() {
   const [pin, setPin]         = useState("");
   const [wrong, setWrong]     = useState(false);
   const [time, setTime]       = useState(new Date());
+  const { compact, native }   = useViewport();
 
   useEffect(() => {
     const t1 = setTimeout(() => setLoaded(true), 80);
@@ -164,40 +192,49 @@ export default function ZiyaTab() {
 
   /* ── Ana Səhifə ── */
   const HomeScreen = (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "8px 28px 0", gap: 12 }}>
+    <div style={{
+      flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      display: "flex", flexDirection: "column",
+      padding: compact ? "8px 16px 0" : "8px 28px 0", gap: 12,
+    }}>
 
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontFamily: F.fredoka, fontSize: 24, color: C.dark }}>Salam, Murad! 👋</div>
+        <div style={{ fontFamily: F.fredoka, fontSize: compact ? 20 : 24, color: C.dark }}>Salam, Murad! 👋</div>
         <div style={{ fontFamily: F.nunito, fontSize: 13, fontWeight: 800, color: C.soft, marginTop: 2 }}>
           Bugün nə öyrənmək istəyirsən?
         </div>
       </div>
 
       {/* Kartlar */}
-      <div style={{ display: "flex", gap: 14, justifyContent: "center" }}>
+      <div style={{
+        display: "grid", gap: compact ? 10 : 14, justifyContent: "center",
+        gridTemplateColumns: compact ? "repeat(2,1fr)" : "repeat(4,minmax(0,180px))",
+      }}>
         {[
           { label: "Başla",        sub: "İndi oyna",      icon: "⚡", color: "#FFD93D", bg: "#FFFBE6", action: "subjects" },
-          { label: "Nağıllar",     sub: "Oxu və dinlə",   icon: "📖", color: "#4ECDC4", bg: "#E8FFFE", action: "lessons"  },
+          { label: "Nağıllar",     sub: "Oxu və dinlə",   icon: "📖", color: "#4ECDC4", bg: "#E8FFFE", action: "books"    },
           { label: "Valideyn",     sub: "Tərəqqini izlə", icon: "👨‍👩‍👧", color: "#A78BFA", bg: "#F3EEFF", action: "parent"   },
           { label: "Bütün Fənlər", sub: "Fənni seç",      icon: "📚", color: "#4FC3F7", bg: "#E8F7FF", action: "subjects" },
         ].map((c, i) => (
           <div key={i} onClick={() => goTo(c.action)}
             onMouseEnter={hoverUp} onMouseLeave={hoverOut}
             style={{
-              flex: 1, maxWidth: 180, background: c.bg,
-              border: `2px solid ${c.color}44`, borderRadius: 24, padding: "18px 12px",
-              display: "flex", flexDirection: "column", alignItems: "center", gap: 10,
+              background: c.bg,
+              border: `2px solid ${c.color}44`, borderRadius: 24,
+              padding: compact ? "14px 10px" : "18px 12px",
+              display: "flex", flexDirection: "column", alignItems: "center", gap: compact ? 7 : 10,
               cursor: "pointer", boxShadow: `0 6px 24px ${c.color}22`,
               animation: loaded ? `fadeUp .4s ${0.08 * i}s ease both` : "none",
               transition: "transform .2s cubic-bezier(.34,1.56,.64,1)",
             }}
           >
             <div style={{
-              width: 60, height: 60, borderRadius: "50%",
+              width: compact ? 48 : 60, height: compact ? 48 : 60, borderRadius: "50%",
               background: `${c.color}22`, border: `2px solid ${c.color}44`,
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: compact ? 22 : 28,
             }}>{c.icon}</div>
-            <div style={{ fontFamily: F.fredoka, fontSize: 16, color: C.dark }}>{c.label}</div>
+            <div style={{ fontFamily: F.fredoka, fontSize: compact ? 14 : 16, color: C.dark, textAlign: "center" }}>{c.label}</div>
             <div style={{ fontFamily: F.nunito, fontSize: 11, fontWeight: 800, color: "#AAA" }}>{c.sub}</div>
           </div>
         ))}
@@ -205,8 +242,9 @@ export default function ZiyaTab() {
 
       {/* Gündəlik progress */}
       <div style={{
-        background: "rgba(255,255,255,.85)", borderRadius: 20, padding: "12px 20px",
-        display: "flex", alignItems: "center", gap: 12,
+        background: "rgba(255,255,255,.85)", borderRadius: 20,
+        padding: compact ? "10px 14px" : "12px 20px", flexShrink: 0,
+        display: "flex", alignItems: "center", gap: compact ? 8 : 12, flexWrap: "wrap",
         border: `1.5px solid ${C.border}`, boxShadow: "0 4px 16px rgba(78,205,196,.1)",
         animation: loaded ? "fadeUp .4s .32s ease both" : "none",
       }}>
@@ -224,8 +262,12 @@ export default function ZiyaTab() {
 
   /* ── Dərslər ── */
   const LessonsScreen = (
-    <div style={{ flex: 1, padding: "6px 28px 0", display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ textAlign: "center", fontFamily: F.fredoka, fontSize: 20, color: C.dark }}>Növbəti Dərslər 📋</div>
+    <div style={{
+      flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      padding: compact ? "6px 16px 0" : "6px 28px 0",
+      display: "flex", flexDirection: "column", gap: 10,
+    }}>
+      <div style={{ textAlign: "center", fontFamily: F.fredoka, fontSize: compact ? 18 : 20, color: C.dark }}>Növbəti Dərslər 📋</div>
       {LESSONS.map((l, i) => (
         <div key={l.id}
           onMouseEnter={!l.locked ? hoverRight : undefined}
@@ -258,9 +300,13 @@ export default function ZiyaTab() {
 
   /* ── Fənlər ── */
   const SubjectsScreen = (
-    <div style={{ flex: 1, padding: "6px 28px 0", display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ textAlign: "center", fontFamily: F.fredoka, fontSize: 20, color: C.dark }}>Bütün Fənlər 📚</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12 }}>
+    <div style={{
+      flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      padding: compact ? "6px 16px 0" : "6px 28px 0",
+      display: "flex", flexDirection: "column", gap: 10,
+    }}>
+      <div style={{ textAlign: "center", fontFamily: F.fredoka, fontSize: compact ? 18 : 20, color: C.dark }}>Bütün Fənlər 📚</div>
+      <div style={{ display: "grid", gridTemplateColumns: compact ? "repeat(3,1fr)" : "repeat(4,1fr)", gap: compact ? 10 : 12 }}>
         {SUBJECTS.map((s, i) => (
           <div key={s.id}
             onMouseEnter={hoverBig} onMouseLeave={hoverNone}
@@ -287,11 +333,24 @@ export default function ZiyaTab() {
 
   /* ── Profil ── */
   const ProfileScreen = (
-    <div style={{ flex: 1, padding: "6px 28px 0", display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ textAlign: "center", fontFamily: F.fredoka, fontSize: 20, color: C.dark }}>Tərəqqi 📊</div>
-      <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
+    <div style={{
+      flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      padding: compact ? "6px 16px 0" : "6px 28px 0",
+      display: "flex", flexDirection: "column", gap: 12,
+    }}>
+      <div style={{ textAlign: "center", fontFamily: F.fredoka, fontSize: compact ? 18 : 20, color: C.dark }}>Tərəqqi 📊</div>
+      <div style={{
+        display: "flex", gap: compact ? 12 : 20, alignItems: "flex-start",
+        flexDirection: compact ? "column" : "row",
+      }}>
         {/* Avatar */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, minWidth: 110 }}>
+        <div style={{
+          display: "flex", gap: 8,
+          flexDirection: compact ? "row" : "column",
+          alignItems: "center", justifyContent: "center",
+          minWidth: compact ? 0 : 110, width: compact ? "100%" : "auto",
+          flexWrap: "wrap",
+        }}>
           <div style={{
             width: 86, height: 86, borderRadius: "50%",
             background: "linear-gradient(135deg,#4ECDC4,#44A08D)",
@@ -307,7 +366,10 @@ export default function ZiyaTab() {
         </div>
 
         {/* Statistika */}
-        <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{
+          flex: 1, width: compact ? "100%" : "auto",
+          display: "grid", gridTemplateColumns: "1fr 1fr", gap: compact ? 10 : 12,
+        }}>
           {[
             { label: "Tamamlandı",  val: "7/10", pct: 70, color: C.teal     },
             { label: "Davam edir",  val: "2/10", pct: 20, color: "#FFD93D"  },
@@ -345,33 +407,42 @@ export default function ZiyaTab() {
     </div>
   );
 
-  const SCREENS = { home: HomeScreen, lessons: LessonsScreen, subjects: SubjectsScreen, profile: ProfileScreen };
+  const BooksScreen = <BookSection compact={compact} />;
+
+  const SCREENS = {
+    home: HomeScreen, books: BooksScreen, lessons: LessonsScreen,
+    subjects: SubjectsScreen, profile: ProfileScreen,
+  };
 
   /* ════════════════════════════════════════
      RENDER
   ════════════════════════════════════════ */
   return (
     <div style={{
-      width: "100vw", height: "100vh",
+      width: "100%", height: "100%",
       display: "flex", alignItems: "center", justifyContent: "center",
-      background: "#5DD6D6",
+      background: native ? "transparent" : "#5DD6D6",
     }}>
-      {/* Tablet çərçivəsi */}
+      {/* Tablet çərçivəsi — yalnız masaüstü brauzerdə göstərilir */}
       <div style={{
-        width: "min(960px,96vw)", height: "min(620px,96vh)",
-        borderRadius: 36, background: "#0D0D0D",
-        boxShadow: "0 0 0 2px #1a1a1a, 0 40px 100px rgba(0,0,0,.6)",
-        padding: 10, position: "relative",
+        width: native ? "100%" : "min(960px,96vw)",
+        height: native ? "100%" : "min(620px,96vh)",
+        borderRadius: native ? 0 : 36,
+        background: native ? "transparent" : "#0D0D0D",
+        boxShadow: native ? "none" : "0 0 0 2px #1a1a1a, 0 40px 100px rgba(0,0,0,.6)",
+        padding: native ? 0 : 10, position: "relative",
       }}>
         {/* Kamera nöqtəsi */}
-        <div style={{
-          position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)",
-          width: 7, height: 7, borderRadius: "50%", background: "#1a1a1a", zIndex: 10,
-        }} />
+        {!native && (
+          <div style={{
+            position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)",
+            width: 7, height: 7, borderRadius: "50%", background: "#1a1a1a", zIndex: 10,
+          }} />
+        )}
 
         {/* Ekran */}
         <div style={{
-          width: "100%", height: "100%", borderRadius: 28,
+          width: "100%", height: "100%", borderRadius: native ? 0 : 28,
           background: "linear-gradient(160deg,#E8FFFE 0%,#F0FFFE 40%,#FFF9F0 100%)",
           overflow: "hidden", position: "relative",
           display: "flex", flexDirection: "column",
@@ -391,22 +462,25 @@ export default function ZiyaTab() {
           {/* ── TOP BAR ── */}
           <div style={{
             display: "flex", alignItems: "center", justifyContent: "space-between",
-            padding: "14px 24px 10px", position: "relative", zIndex: 5,
+            flexShrink: 0, position: "relative", zIndex: 5,
+            padding: compact ? "10px 16px 8px" : "14px 24px 10px",
+            paddingTop: native ? "calc(env(safe-area-inset-top, 0px) + 10px)" : undefined,
             opacity: loaded ? 1 : 0, animation: loaded ? "fadeUp .4s ease forwards" : "none",
           }}>
             {/* Logo */}
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ animation: "bob 3s ease-in-out infinite" }}><ZiyaSVG size={48} /></div>
+              <div style={{ animation: "bob 3s ease-in-out infinite" }}><ZiyaSVG size={compact ? 36 : 48} /></div>
               <div>
-                <div style={{ fontFamily: F.fredoka, fontSize: 22, color: C.dark, lineHeight: 1 }}>ZiyaTab</div>
+                <div style={{ fontFamily: F.fredoka, fontSize: compact ? 18 : 22, color: C.dark, lineHeight: 1 }}>ZiyaTab</div>
                 <div style={{ fontFamily: F.nunito, fontSize: 9, fontWeight: 900, color: C.soft, letterSpacing: 1 }}>UŞAQ PLATFORMASI</div>
               </div>
             </div>
 
-            {/* Ekran keçid chipləri */}
-            <div style={{ display: "flex", gap: 6 }}>
+            {/* Ekran keçid chipləri — kiçik ekranda alt naviqasiya kifayətdir */}
+            <div style={{ display: compact ? "none" : "flex", gap: 6 }}>
               {[
                 { id: "home",     label: "Ana Səhifə" },
+                { id: "books",    label: "Kitablar"   },
                 { id: "lessons",  label: "Dərslər"    },
                 { id: "subjects", label: "Fənlər"     },
                 { id: "profile",  label: "Profil"     },
@@ -424,12 +498,12 @@ export default function ZiyaTab() {
             </div>
 
             {/* Saat + Zəng */}
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ fontFamily: F.fredoka, fontSize: 20, color: C.teal }}>{timeStr}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: compact ? 6 : 10 }}>
+              <div style={{ fontFamily: F.fredoka, fontSize: compact ? 16 : 20, color: C.teal }}>{timeStr}</div>
               <div
                 onMouseEnter={hoverScale} onMouseLeave={hoverNone}
                 style={{
-                  width: 38, height: 38, borderRadius: "50%",
+                  width: compact ? 32 : 38, height: compact ? 32 : 38, borderRadius: "50%",
                   background: "rgba(255,255,255,.8)", border: `1.5px solid ${C.border}`,
                   display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 18, cursor: "pointer", transition: "transform .2s",
@@ -439,24 +513,31 @@ export default function ZiyaTab() {
           </div>
 
           {/* Ayırıcı */}
-          <div style={{ height: 1.5, background: "linear-gradient(90deg,transparent,#C8EEEB,transparent)", margin: "0 24px 6px" }} />
+          <div style={{
+            height: 1.5, flexShrink: 0,
+            background: "linear-gradient(90deg,transparent,#C8EEEB,transparent)",
+            margin: compact ? "0 16px 6px" : "0 24px 6px",
+          }} />
 
           {/* ── MƏZMUN ── */}
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
             {SCREENS[screen] || HomeScreen}
           </div>
 
           {/* ── ALT NAVİQASİYA ── */}
           <div style={{
-            display: "flex", justifyContent: "center", padding: "8px 0 14px",
+            display: "flex", justifyContent: "center", flexShrink: 0,
+            padding: compact ? "6px 8px 8px" : "8px 0 14px",
+            paddingBottom: native ? "calc(env(safe-area-inset-bottom, 0px) + 10px)" : undefined,
             position: "relative", zIndex: 5,
             opacity: loaded ? 1 : 0, animation: loaded ? "fadeUp .4s .35s ease forwards" : "none",
           }}>
             <div style={{
-              display: "flex", alignItems: "center", gap: 4,
+              display: "flex", alignItems: "center", gap: compact ? 0 : 4,
               background: "rgba(255,255,255,.88)", backdropFilter: "blur(16px)",
-              borderRadius: 50, padding: "8px 14px",
+              borderRadius: 50, padding: compact ? "6px 6px" : "8px 14px",
               border: `1.5px solid ${C.border}`, boxShadow: "0 6px 24px rgba(78,205,196,.18)",
+              maxWidth: "100%", overflowX: "auto",
             }}>
               {NAV_ITEMS.map((item) => (
                 <div key={item.id} onClick={() => goTo(item.id)}
@@ -464,15 +545,15 @@ export default function ZiyaTab() {
                   onMouseLeave={(e) => screen !== item.id && (e.currentTarget.style.background = "transparent")}
                   style={{
                     display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
-                    padding: "7px 14px", borderRadius: 50,
+                    padding: compact ? "6px 9px" : "7px 14px", borderRadius: 50, flexShrink: 0,
                     background: screen === item.id ? C.teal : "transparent",
                     boxShadow: screen === item.id ? "0 4px 14px rgba(78,205,196,.4)" : "none",
                     cursor: "pointer", transition: "all .2s",
                   }}
                 >
-                  <span style={{ fontSize: 18 }}>{item.icon}</span>
+                  <span style={{ fontSize: compact ? 16 : 18 }}>{item.icon}</span>
                   <span style={{
-                    fontFamily: F.nunito, fontSize: 9, fontWeight: 900,
+                    fontFamily: F.nunito, fontSize: compact ? 8 : 9, fontWeight: 900,
                     color: screen === item.id ? "white" : C.soft, whiteSpace: "nowrap",
                   }}>{item.label}</span>
                 </div>
@@ -486,10 +567,11 @@ export default function ZiyaTab() {
               position: "absolute", inset: 0, zIndex: 100,
               background: "rgba(232,255,254,.97)", backdropFilter: "blur(20px)",
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-              gap: 20, animation: "popIn .3s cubic-bezier(.34,1.56,.64,1)",
+              gap: compact ? 14 : 20, padding: 16, overflowY: "auto",
+              animation: "popIn .3s cubic-bezier(.34,1.56,.64,1)",
             }}>
-              <div style={{ animation: "bob 3s infinite" }}><ZiyaSVG size={72} /></div>
-              <div style={{ fontFamily: F.fredoka, fontSize: 24, color: C.dark }}>Valideyn PİN-i</div>
+              <div style={{ animation: "bob 3s infinite" }}><ZiyaSVG size={compact ? 54 : 72} /></div>
+              <div style={{ fontFamily: F.fredoka, fontSize: compact ? 20 : 24, color: C.dark }}>Valideyn PİN-i</div>
 
               <div style={{ display: "flex", gap: 14, animation: wrong ? "shake .5s ease" : "none" }}>
                 {[0,1,2,3].map((i) => (
@@ -509,11 +591,11 @@ export default function ZiyaTab() {
                     onMouseEnter={(e) => d !== null && (e.currentTarget.style.transform = "scale(1.1)")}
                     onMouseLeave={(e) => (e.currentTarget.style.transform = "")}
                     style={{
-                      width: 68, height: 68, borderRadius: 20,
+                      width: compact ? 58 : 68, height: compact ? 58 : 68, borderRadius: 20,
                       background: d === null ? "transparent" : "rgba(255,255,255,.9)",
                       border: d === null ? "none" : `1.5px solid ${C.border}`,
                       display: "flex", alignItems: "center", justifyContent: "center",
-                      fontFamily: F.fredoka, fontSize: d === "⌫" ? 22 : 28, color: C.dark,
+                      fontFamily: F.fredoka, fontSize: d === "⌫" ? 22 : (compact ? 24 : 28), color: C.dark,
                       cursor: d !== null ? "pointer" : "default",
                       boxShadow: d !== null ? "0 3px 12px rgba(78,205,196,.12)" : "none",
                       transition: "transform .15s",

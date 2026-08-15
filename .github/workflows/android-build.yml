@@ -1,0 +1,71 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      # Secrets step-səviyyəli `if` şərtlərində birbaşa oxunmur,
+      # ona görə əvvəlcə env-ə köçürülür.
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Asılılıqları qur
+        run: npm ci
+
+      - name: Lint
+        run: npx eslint src --max-warnings=0
+
+      - name: Web tətbiqini qur
+        run: npm run build
+
+      - name: Capacitor sinxronizasiyası
+        run: npx cap sync android
+
+      # İmzalama açarı repository secrets-də saxlanılır.
+      # ANDROID_KEYSTORE_BASE64 təyin edilməyibsə, debug APK qurulur.
+      - name: İmzalama açarını bərpa et
+        if: env.KEYSTORE_B64 != ''
+        run: echo "$KEYSTORE_B64" | base64 -d > android/ziyatab-release.keystore
+
+      - name: Release APK qur
+        if: env.KEYSTORE_B64 != ''
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ziyatab-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Debug APK qur
+        if: env.KEYSTORE_B64 == ''
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: APK-nı yüklə
+        uses: actions/upload-artifact@v4
+        with:
+          name: ziyatab-apk
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

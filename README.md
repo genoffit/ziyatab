@@ -1,16 +1,107 @@
-# React + Vite
+# ZiyaTab
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Uşaqlar üçün Azərbaycan dilində təhsil platforması — kitabxana, dərslər, fənlər və
+valideyn nəzarəti. React + Vite ilə yazılıb, Capacitor vasitəsilə Android (telefon və
+planşet) tətbiqi kimi qurulur.
 
-Currently, two official plugins are available:
+## Kitabxana
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+`📖 Kitablar` bölməsi tam funksional oxu rejimidir:
 
-## React Compiler
+- 6 kitab — Azərbaycan xalq nağılları, təmsillər və orijinal uşaq hekayələri
+- Səhifə-səhifə oxu; düymə, klaviatura (← →) və toxunuşla sürüşdürmə
+- Şrift ölçüsü: 16–35 px arası 6 pillə
+- Üç mövzu: İşıqlı, Sepiya, Gecə
+- Oxu tərəqqisi və ayarlar cihazda yadda saxlanılır (`localStorage`)
+- Tam oflayn işləyir — bütün mətn və şriftlər tətbiqin içindədir
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Yeni kitab əlavə etmək üçün `src/books.js` faylına obyekt əlavə etmək kifayətdir:
+`pages` massivi səhifələrdən, hər səhifə isə abzas sətirlərindən ibarətdir.
 
-## Expanding the ESLint configuration
+## Cihaz dəstəyi
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Cihaz | Davranış |
+|---|---|
+| Telefon (< 720 px) | Tam ekran, 2 sütunlu kartlar, kompakt naviqasiya |
+| Planşet | Tam ekran, geniş şəbəkə düzümü |
+| Masaüstü brauzer | Planşet çərçivəsi ilə önizləmə |
+
+Minimum Android 6.0 (API 23), hədəf API 35. Hər iki oriyentasiya dəstəklənir.
+
+## İnkişaf
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm run lint
+npm run build
+```
+
+## APK qurulması
+
+Tələblər: Node 20+, JDK 21, Android SDK (API 35, build-tools 35).
+
+```bash
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug      # android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+### İmzalanmış release APK
+
+Əvvəlcə imzalama açarı yaradın (bir dəfə) və onu **təhlükəsiz saxlayın** — tətbiqin
+gələcək yeniləmələri məhz həmin açarla imzalanmalıdır:
+
+```bash
+cd android
+keytool -genkeypair -v -keystore ziyatab-release.keystore -alias ziyatab \
+  -keyalg RSA -keysize 2048 -validity 10950
+```
+
+Sonra `android/keystore.properties` faylını yaradın:
+
+```properties
+storeFile=ziyatab-release.keystore
+storePassword=SİZİN_PAROL
+keyAlias=ziyatab
+keyPassword=SİZİN_PAROL
+```
+
+```bash
+./gradlew assembleRelease    # android/app/build/outputs/apk/release/app-release.apk
+```
+
+Açar faylı və `keystore.properties` `.gitignore`-dadır — repoya düşmür.
+Alternativ olaraq `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` mühit dəyişənləri istifadə edilə bilər.
+
+### GitHub Actions
+
+`.github/workflows/android-build.yml` hər push-da APK qurur və artefakt kimi yükləyir.
+İmzalanmış release üçün bu secrets-ləri əlavə edin:
+
+| Secret | Dəyər |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 ziyatab-release.keystore` nəticəsi |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore parolu |
+| `ANDROID_KEY_ALIAS` | `ziyatab` |
+| `ANDROID_KEY_PASSWORD` | açar parolu |
+
+Secret təyin edilməyibsə, workflow debug APK qurur.
+
+## Telefona/planşetə quraşdırma
+
+1. APK faylını cihaza köçürün.
+2. Parametrlər → Təhlükəsizlik → naməlum mənbələrdən quraşdırmaya icazə verin.
+3. Fayl menecerində APK-ya toxunub quraşdırın.
+
+## Struktur
+
+```
+src/
+  ZiyaTab.jsx     əsas tətbiq, ekranlar və naviqasiya
+  BookReader.jsx  kitabxana və oxu rejimi
+  books.js        kitab mətnləri
+android/          Capacitor Android layihəsi
+```

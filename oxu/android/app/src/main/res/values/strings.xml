@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Oxu</string>
+    <string name="title_activity_main">Oxu</string>
+    <string name="package_name">az.oxu.app</string>
+    <string name="custom_url_scheme">az.oxu.app</string>
+</resources>

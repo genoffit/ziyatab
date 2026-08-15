@@ -1,0 +1,21 @@
+{
+  "appId": "az.oxu.app",
+  "appName": "Oxu",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#E8E9EB"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#E8E9EB",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#E8E9EB"
+    }
+  }
+}

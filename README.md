@@ -4,6 +4,17 @@ Uşaqlar üçün Azərbaycan dilində təhsil platforması — kitabxana, dərsl
 valideyn nəzarəti. React + Vite ilə yazılıb, Capacitor vasitəsilə Android (telefon və
 planşet) tətbiqi kimi qurulur.
 
+## Repozitoriyada nə var
+
+| Qovluq | Nədir |
+|---|---|
+| `src/`, `android/` | **ZiyaTab** — uşaq təhsil platforması (`az.ziyatab.app`) |
+| [`oxu/`](oxu/README.md) | **Oxu** — müstəqil kitab oxucusu, minimal dizayn (`az.oxu.app`) |
+| [`server/`](server/README.md) | PHP admin panel + API — hər iki tətbiq kitabları buradan çəkir |
+
+İki tətbiq bir-birindən asılı deyil: ayrı APK, ayrı ikon, ayrı dizayn dili.
+Ortaq olan yalnız kitab serveridir.
+
 ## Kitabxana
 
 `📖 Kitablar` bölməsi tam funksional oxu rejimidir:

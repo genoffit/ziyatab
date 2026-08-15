@@ -23,24 +23,24 @@ dist-ssr
 *.sln
 *.sw?
 
-# Android / Capacitor
-android/.gradle
-android/build
-android/app/build
-android/capacitor-cordova-android-plugins/build
-android/local.properties
-android/app/src/main/assets/public
-android/app/src/main/assets/capacitor.config.json
-android/app/src/main/assets/capacitor.plugins.json
-android/.idea
-android/*.iml
-android/app/*.iml
+# Android / Capacitor (hər iki tətbiq üçün)
+**/android/.gradle
+**/android/build
+**/android/app/build
+**/android/capacitor-cordova-android-plugins/build
+**/android/local.properties
+**/android/app/src/main/assets/public
+**/android/app/src/main/assets/capacitor.config.json
+**/android/app/src/main/assets/capacitor.plugins.json
+**/android/.idea
+**/android/*.iml
+**/android/app/*.iml
 .capacitor
 
 # İmzalama açarları — heç vaxt repoya əlavə etmə
 *.keystore
 *.jks
-android/keystore.properties
+**/keystore.properties
 
 # Qurulmuş paketlər
 *.apk

@@ -8,15 +8,24 @@ planşet) tətbiqi kimi qurulur.
 
 `📖 Kitablar` bölməsi tam funksional oxu rejimidir:
 
-- 6 kitab — Azərbaycan xalq nağılları, təmsillər və orijinal uşaq hekayələri
 - Səhifə-səhifə oxu; düymə, klaviatura (← →) və toxunuşla sürüşdürmə
 - Şrift ölçüsü: 16–35 px arası 6 pillə
 - Üç mövzu: İşıqlı, Sepiya, Gecə
 - Oxu tərəqqisi və ayarlar cihazda yadda saxlanılır (`localStorage`)
-- Tam oflayn işləyir — bütün mətn və şriftlər tətbiqin içindədir
+- Oflayn işləyir — çəkilmiş kitablar cihazda keşlənir
 
-Yeni kitab əlavə etmək üçün `src/books.js` faylına obyekt əlavə etmək kifayətdir:
-`pages` massivi səhifələrdən, hər səhifə isə abzas sətirlərindən ibarətdir.
+## Kitablar haradan gəlir
+
+Tətbiq kitabları iki mənbədən götürür:
+
+1. **Serverdən** — `server/` qovluğundakı PHP admin panelindən idarə olunur.
+   Valideyn → Server ayarları bölməsində API ünvanı yazıldıqda tətbiq kitabları
+   oradan çəkir. Yeni kitab əlavə etmək üçün APK-nı yenidən qurmaq lazım deyil.
+2. **Tətbiqin içindən** — server təyin edilməyibsə, `src/books.js` faylındakı
+   6 kitab (Azərbaycan xalq nağılları və orijinal hekayələr) göstərilir.
+   Bunlar həm də serverə qoşulma alınmayanda ehtiyat nüsxə rolunu oynayır.
+
+Server quraşdırması üçün: [`server/README.md`](server/README.md)
 
 ## Cihaz dəstəyi
 
@@ -100,8 +109,22 @@ Secret təyin edilməyibsə, workflow debug APK qurur.
 
 ```
 src/
-  ZiyaTab.jsx     əsas tətbiq, ekranlar və naviqasiya
-  BookReader.jsx  kitabxana və oxu rejimi
-  books.js        kitab mətnləri
-android/          Capacitor Android layihəsi
+  ZiyaTab.jsx        əsas tətbiq, ekranlar və naviqasiya
+  BookReader.jsx     kitabxana və oxu rejimi
+  ServerSettings.jsx valideyn bölməsi — server ünvanı
+  api.js             server API-si, keş və oflayn dayaq
+  books.js           tətbiqlə gələn ilkin kitablar
+server/              PHP admin panel + API (Hostinger üçün)
+android/             Capacitor Android layihəsi
+scripts/             köməkçi skriptlər
 ```
+
+Standart server ünvanını build zamanı təyin etmək üçün layihə kökündə
+`.env` faylı yaradın:
+
+```
+VITE_API_URL=https://sizin-domen.com/ziyatab/api/books.php
+```
+
+Bu halda tətbiq ilk açılışdan serverə qoşulur; istifadəçi yenə də
+Valideyn bölməsindən ünvanı dəyişə bilər.

@@ -1,0 +1,7 @@
+# Konfiqurasiya və kitabxana fayllarına birbaşa müraciəti bağlayır
+<FilesMatch "^(config|config\.example|lib)\.php$">
+    Require all denied
+</FilesMatch>
+
+# Qovluq siyahısını gizlədir
+Options -Indexes

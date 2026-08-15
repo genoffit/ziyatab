@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { BOOKS } from "./books";
+import { loadBooks } from "./api";
 
 const F = { fredoka: "'Fredoka', cursive", nunito: "'Nunito', sans-serif" };
 const C = { teal: "#4ECDC4", dark: "#2A7B9B", soft: "#8ECFC7", border: "#C8EEEB" };
@@ -33,15 +33,41 @@ const saveState = (state) => {
 /* ─────────────────────────────────────────
    Kitabxana — kitab seçimi
 ───────────────────────────────────────── */
-function Library({ onOpen, progress, compact }) {
+function Library({ books, onOpen, progress, compact, status, onRefresh }) {
+  const note = {
+    server: null,
+    cache: "📥 Serverə qoşulmaq alınmadı — yaddaşdakı nüsxə göstərilir",
+    bundled: status.error ? "📴 Serverə qoşulmaq alınmadı — tətbiqdəki kitablar göstərilir" : null,
+  }[status.source];
+
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ textAlign: "center", flexShrink: 0 }}>
+      <div style={{ textAlign: "center", flexShrink: 0, position: "relative" }}>
         <div style={{ fontFamily: F.fredoka, fontSize: compact ? 18 : 20, color: C.dark }}>Kitabxana 📚</div>
         <div style={{ fontFamily: F.nunito, fontSize: 11, fontWeight: 800, color: C.soft, marginTop: 2 }}>
-          Oxumaq üçün bir kitab seç
+          {status.loading ? "Yüklənir…" : "Oxumaq üçün bir kitab seç"}
         </div>
+        <button
+          onClick={onRefresh}
+          disabled={status.loading}
+          title="Kitabları yenilə"
+          style={{
+            position: "absolute", right: 0, top: 0, font: "inherit",
+            width: 34, height: 34, borderRadius: "50%",
+            background: "rgba(255,255,255,.85)", border: `1.5px solid ${C.border}`,
+            cursor: status.loading ? "default" : "pointer", fontSize: 15,
+            opacity: status.loading ? 0.5 : 1,
+          }}
+        >⟳</button>
       </div>
+
+      {note && (
+        <div style={{
+          flexShrink: 0, textAlign: "center", borderRadius: 14, padding: "8px 12px",
+          background: "#FFF9E8", border: "1.5px solid #FFE0A3",
+          fontFamily: F.nunito, fontSize: 11, fontWeight: 800, color: "#A9761C",
+        }}>{note}</div>
+      )}
 
       <div style={{
         flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden",
@@ -51,7 +77,18 @@ function Library({ onOpen, progress, compact }) {
         gridTemplateColumns: compact ? "repeat(auto-fill,minmax(140px,1fr))" : "repeat(auto-fill,minmax(230px,1fr))",
         gap: compact ? 10 : 14, alignContent: "start",
       }}>
-        {BOOKS.map((b) => {
+        {!books.length && !status.loading && (
+          <div style={{
+            gridColumn: "1/-1", textAlign: "center", padding: "40px 20px",
+            fontFamily: F.nunito, fontSize: 13, fontWeight: 800, color: C.soft,
+          }}>
+            <div style={{ fontSize: 40, marginBottom: 8 }}>📭</div>
+            Kitabxana boşdur.<br />
+            Admin paneldən kitab əlavə edin, sonra ⟳ düyməsinə toxunun.
+          </div>
+        )}
+
+        {books.map((b) => {
           const done = progress[b.id]?.page || 0;
           const pct = Math.round((done / (b.pages.length - 1 || 1)) * 100);
           return (
@@ -366,9 +403,24 @@ function Reader({ book, startPage, onClose, onProgress, compact }) {
 /* ─────────────────────────────────────────
    Kitab bölməsi — kitabxana + oxucu
 ───────────────────────────────────────── */
-export default function BookSection({ compact }) {
+export default function BookSection({ compact, reloadKey = 0 }) {
   const [openId, setOpenId] = useState(null);
   const [progress, setProgress] = useState(() => loadState().progress || {});
+  const [tick, setTick] = useState(0);
+  const [data, setData] = useState({ books: [], source: "bundled", error: null, key: null });
+
+  /* Kitabxananı yüklə — açılışda, server ünvanı dəyişəndə və yenilə düyməsində */
+  const requestKey = `${reloadKey}:${tick}`;
+  useEffect(() => {
+    let cancelled = false;
+    loadBooks().then((res) => {
+      if (!cancelled) setData({ ...res, key: requestKey });
+    });
+    return () => { cancelled = true; };
+  }, [requestKey]);
+
+  const books = data.books;
+  const status = { loading: data.key !== requestKey, source: data.source, error: data.error };
 
   const handleProgress = useCallback((bookId, page) => {
     setProgress((prev) => {
@@ -380,14 +432,22 @@ export default function BookSection({ compact }) {
     });
   }, []);
 
-  const book = openId ? BOOKS.find((b) => b.id === openId) : null;
+  /* Kitab siyahıdan silinibsə (serverdə dərci dayandırılıb) oxucu açılmır */
+  const book = openId ? books.find((b) => b.id === openId) : null;
 
   return (
     <div style={{
       flex: 1, minHeight: 0, display: "flex", flexDirection: "column",
       padding: compact ? "4px 14px 0" : "6px 28px 0",
     }}>
-      <Library onOpen={setOpenId} progress={progress} compact={compact} />
+      <Library
+        books={books}
+        onOpen={setOpenId}
+        progress={progress}
+        compact={compact}
+        status={status}
+        onRefresh={() => setTick((t) => t + 1)}
+      />
       {book && (
         <Reader
           book={book}

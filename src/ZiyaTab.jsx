@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import BookSection from "./BookReader";
+import ServerSettings from "./ServerSettings";
 
 /* ─────────────────────────────────────────
    Ekran ölçüsü — telefon / planşet / masaüstü
@@ -152,6 +153,7 @@ export default function ZiyaTab() {
   const [wrong, setWrong]     = useState(false);
   const [time, setTime]       = useState(new Date());
   const { compact, native }   = useViewport();
+  const [booksKey, setBooksKey] = useState(0);
 
   useEffect(() => {
     const t1 = setTimeout(() => setLoaded(true), 80);
@@ -171,8 +173,12 @@ export default function ZiyaTab() {
     const np = pin + d;
     setPin(np);
     if (np.length === 4) {
-      if (np === "1234") { setTimeout(() => { setShowPin(false); setPin(""); }, 400); }
-      else               { setWrong(true); setTimeout(() => { setPin(""); setWrong(false); }, 700); }
+      if (np === "1234") {
+        setTimeout(() => { setShowPin(false); setPin(""); setScreen("parent"); }, 400);
+      } else {
+        setWrong(true);
+        setTimeout(() => { setPin(""); setWrong(false); }, 700);
+      }
     }
   };
 
@@ -407,11 +413,15 @@ export default function ZiyaTab() {
     </div>
   );
 
-  const BooksScreen = <BookSection compact={compact} />;
+  const BooksScreen = <BookSection compact={compact} reloadKey={booksKey} />;
+
+  const ParentScreen = (
+    <ServerSettings compact={compact} onSaved={() => setBooksKey((k) => k + 1)} />
+  );
 
   const SCREENS = {
     home: HomeScreen, books: BooksScreen, lessons: LessonsScreen,
-    subjects: SubjectsScreen, profile: ProfileScreen,
+    subjects: SubjectsScreen, profile: ProfileScreen, parent: ParentScreen,
   };
 
   /* ════════════════════════════════════════

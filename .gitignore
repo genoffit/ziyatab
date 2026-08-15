@@ -45,3 +45,8 @@ android/keystore.properties
 # Qurulmuş paketlər
 *.apk
 *.aab
+
+# Server konfiqurasiyası — baza parolu daxildir
+server/config.php
+.env
+.env.local
